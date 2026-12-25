@@ -17,10 +17,10 @@ memi-core = { path = "../core" }
 # Everything below the screens: data, edits, storage (SQLite), Google Drive and sync.
 memi-engine = { path = "../engine", features = ["sqlite", "native-drive"] }
 
-# UI: GPUI (the snapshot gpui-component is built against) and its component library for text fields.
-gpui = { package = "gpui-pre", version = "=0.3.12" }
-gpui-platform = { package = "gpui-pre-platform", version = "=0.3.12", features = ["x11", "wayland"] }
-gpui-component = "=0.10.0"
+# UI: GPUI (the release gpui-component is built against) and its component library for text fields.
+gpui = "=0.3.0"
+gpui-platform = { package = "gpui_platform", version = "=0.3.0", features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
+gpui-component = "=1.1.0"
 
 # Data
 serde = { version = "1", features = ["derive"] }
@@ -34,7 +34,7 @@ notify-rust = "4"
 
 # Photos
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
-rfd = { version = "0.16", default-features = false, features = ["xdg-portal", "async-std"] }
+rfd = { version = "0.18", default-features = false, features = ["xdg-portal"] }
 
 # Sync: HTTPS with rustls only (encryption and pairing are in memi-core), no telemetry anywhere.
 ureq = { version = "2", default-features = false, features = ["tls", "json"] }

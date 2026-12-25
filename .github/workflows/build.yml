@@ -103,7 +103,7 @@ jobs:
         run: |
           ARGS=""
           if [ "$RELEASE" = "true" ]; then ARGS="-PmemiVersion=$VERSION"; fi
-          ./gradlew :app:testReleaseUnitTest :app:assembleRelease $ARGS --stacktrace
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease $ARGS --stacktrace
       - name: Check memi-engine's Kotlin bindings on the JVM
         run: bash ffi/tests/kotlin/run.sh
       - name: Name the APK and show its signing fingerprint
