@@ -10,7 +10,6 @@ use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Nonce};
 use anyhow::{anyhow, ensure, Result};
 use flate2::{read::GzDecoder, write::GzEncoder, Compression};
-use rand::RngCore;
 use std::io::{Read, Write};
 use zeroize::Zeroizing;
 
@@ -31,7 +30,7 @@ impl std::error::Error for WrongKey {}
 
 pub fn new_key() -> Key {
     let mut k = Zeroizing::new([0u8; 32]);
-    rand::rngs::OsRng.fill_bytes(&mut *k);
+    crate::random(&mut *k);
     k
 }
 
@@ -58,7 +57,7 @@ pub fn seal(key: &[u8; 32], plain: &[u8]) -> Result<Vec<u8>> {
     gz.write_all(plain)?;
     let packed = gz.finish()?;
     let mut iv = [0u8; IV];
-    rand::rngs::OsRng.fill_bytes(&mut iv);
+    crate::random(&mut iv);
     let cipher = Aes256Gcm::new_from_slice(key).map_err(|_| anyhow!("bad key"))?;
     let sealed = cipher.encrypt(&Nonce::try_from(&iv[..]).map_err(|_| anyhow!("bad nonce"))?, Payload { msg: &packed, aad: MAGIC }).map_err(|_| anyhow!("encryption failed"))?;
     let mut out = Vec::with_capacity(MAGIC.len() + SALT + IV + sealed.len());

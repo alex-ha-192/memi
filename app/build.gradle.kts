@@ -1,18 +1,15 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "app.memi"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "app.memi"
         minSdk = 26
-        // Memi is in English; leave out the other languages the libraries bring along.
-        resourceConfigurations += listOf("en")
         targetSdk = 35
         // Release builds from CI pass -PmemiVersion=1.2.3 (from the git tag), so every release
         // has a higher versionCode and updates install over the old one (Obtainium relies on this).
@@ -22,6 +19,9 @@ android {
             .let { (major, minor, patch) -> major * 10_000 + minor * 100 + patch }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    // Memi is in English; leave out the other languages the libraries bring along.
+    androidResources { localeFilters += "en" }
 
     signingConfigs {
         create("release") {
@@ -52,9 +52,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
     buildFeatures {
         compose = true
@@ -104,8 +101,8 @@ val rustKotlin by tasks.registering(Exec::class) {
 }
 
 android.sourceSets.getByName("main") {
-    jniLibs.srcDir(rustJniLibs.get().asFile)
-    java.srcDir(rustBindings.get().asFile)
+    jniLibs.directories += rustJniLibs.get().asFile.path
+    kotlin.directories += rustBindings.get().asFile.path
 }
 
 tasks.named("preBuild") { dependsOn(rustKotlin) }

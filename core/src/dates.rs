@@ -7,7 +7,7 @@ use jiff::{civil, tz::TimeZone, Timestamp, Unit};
 pub type Date = civil::Date;
 
 pub fn today() -> Date {
-    jiff::Zoned::now().date()
+    jiff::ZonedDateTime::now().date()
 }
 
 fn zone() -> TimeZone {
@@ -16,12 +16,12 @@ fn zone() -> TimeZone {
 
 /// The local day a moment (milliseconds since 1970) falls on.
 pub fn to_date(millis: i64) -> Date {
-    Timestamp::from_millisecond(millis).map(|t| t.to_zoned(zone()).date()).unwrap_or_else(|_| today())
+    Timestamp::from_millisecond(millis).map(|t| t.to_zoned_datetime(zone()).date()).unwrap_or_else(|_| today())
 }
 
 /// The end of the given day, as milliseconds (used for "by Friday" deadlines).
 pub fn end_of_day(date: Date) -> i64 {
-    date.at(23, 59, 0, 0).to_zoned(zone()).map(|z| z.timestamp().as_millisecond()).unwrap_or(0)
+    date.at(23, 59, 0, 0).to_zoned_datetime(zone()).map(|z| z.timestamp().as_millisecond()).unwrap_or(0)
 }
 
 const EPOCH: Date = civil::date(1970, 1, 1);

@@ -79,10 +79,13 @@ fn main() {
                 cx.new(|cx| gpui_component::Root::new(view, window, cx))
             },
         );
-        if window.is_err() {
-            eprintln!("Memi couldn't open its window.");
-            cx.quit();
-        }
+        cx.spawn(async move |cx| {
+            if let Err(e) = window.await {
+                eprintln!("Memi couldn't open its window: {e:#}");
+                cx.update(|cx| cx.quit());
+            }
+        })
+        .detach();
         cx.on_window_closed(|cx, _| { if cx.windows().is_empty() { cx.quit(); } }).detach();
     });
 }

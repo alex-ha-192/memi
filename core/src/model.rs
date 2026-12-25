@@ -138,9 +138,8 @@ pub struct Snapshot {
 
 /// A new random id, as 32 hex digits (the same shape the databases make).
 pub fn new_uid() -> String {
-    use rand::RngCore;
     let mut b = [0u8; 16];
-    rand::rngs::OsRng.fill_bytes(&mut b);
+    crate::random(&mut b);
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
