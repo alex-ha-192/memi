@@ -43,13 +43,15 @@ jobs:
       MEMI_WEB_CLIENT_ID: ${{ vars.MEMI_WEB_CLIENT_ID || secrets.MEMI_WEB_CLIENT_ID }}
       HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           ref: ${{ inputs.ref || github.sha }}
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
+          toolchain: stable
           targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: web
       - name: Tests
@@ -57,7 +59,9 @@ jobs:
         run: cargo test --release
       - name: Install Trunk
         run: |
-          curl -sSL https://github.com/trunk-rs/trunk/releases/download/v0.21.14/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xz
+          curl -sSfL -o trunk.tar.gz https://github.com/trunk-rs/trunk/releases/download/v0.21.14/trunk-x86_64-unknown-linux-gnu.tar.gz
+          echo "f2b4680cd239693a646a2795e4633c625328d7b2a044fbe749fa3a2fe9e7036b  trunk.tar.gz" | sha256sum -c -
+          tar -xzf trunk.tar.gz && rm trunk.tar.gz
           sudo mv trunk /usr/local/bin/
       - name: Build
         working-directory: web
@@ -87,7 +91,7 @@ jobs:
           # The app's first act is setting the theme's colours on <html>; a blocked script never gets there.
           grep -q 'style="--bg:' dom.html || { echo "::error::The web app didn't start (blank page). Check the Content-Security-Policy in public/_headers."; head -c 3000 dom.html; exit 1; }
           echo "The web app starts."
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: web
           path: web/dist
@@ -99,7 +103,7 @@ jobs:
           git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Web build for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-web
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: env.HAS_TOKEN == 'true' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.deploy
         with:
           node-version: 22
