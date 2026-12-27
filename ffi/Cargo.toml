@@ -13,7 +13,7 @@ name = "memi_ffi"
 
 [dependencies]
 memi-engine = { path = "../engine", features = ["sqlite", "native-drive"] }
-uniffi = "0.32"
+uniffi = "0.33"
 anyhow = "1"
 serde_json = "1"
 thiserror = "2"

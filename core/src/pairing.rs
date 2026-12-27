@@ -17,7 +17,6 @@ use p256::ecdh::EphemeralSecret;
 use p256::elliptic_curve::Generate;
 use p256::pkcs8::{DecodePublicKey, EncodePublicKey};
 use p256::PublicKey;
-use rand::RngCore;
 use sha2::Sha256;
 use zeroize::Zeroizing;
 
@@ -30,7 +29,7 @@ pub struct Offer {
 impl Offer {
     pub fn new() -> Self {
         let mut id = [0u8; 9];
-        rand::rngs::OsRng.fill_bytes(&mut id);
+        crate::random(&mut id);
         let secret = EphemeralSecret::generate();
         let public_der = secret.public_key().to_public_key_der().expect("DER").as_bytes().to_vec();
         Offer { id: URL_SAFE_NO_PAD.encode(id), secret, public_der }
@@ -136,7 +135,7 @@ pub fn seal_for(to: &Scanned, sync_key: &[u8; 32]) -> Result<Vec<u8>> {
     hk.expand(format!("memi-pair-v1:{}", to.id).as_bytes(), &mut *aes).map_err(|_| anyhow!("HKDF"))?;
     let cipher = aes_gcm::Aes256Gcm::new_from_slice(&*aes).map_err(|_| anyhow!("key"))?;
     let mut iv = [0u8; 12];
-    rand::rngs::OsRng.fill_bytes(&mut iv);
+    crate::random(&mut iv);
     let sealed = cipher.encrypt(&aes_gcm::Nonce::try_from(&iv[..]).map_err(|_| anyhow!("bad nonce"))?, sync_key.as_slice()).map_err(|_| anyhow!("encrypt"))?;
     let mut out = Vec::with_capacity(2 + my_der.len() + 12 + sealed.len());
     out.extend_from_slice(&(my_der.len() as u16).to_be_bytes());

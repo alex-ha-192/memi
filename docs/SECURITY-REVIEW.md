@@ -29,7 +29,7 @@ The wire formats are unchanged: backups, pairing and join requests stay byte-for
 | Key storage | Android Keystore and Block Store (end-to-end encrypted with your screen lock); Windows Credential Manager or the Linux Secret Service through the [`keyring`](https://crates.io/crates/keyring) crate; in the browser, IndexedDB for memi.yourmemi.app | Platform services. The desktop's fallback, used only without a keyring, is a file created owner-only (`0600`) and replaced atomically |
 | Sign-in on Android and the web | Google Play services (Credential Manager and the authorisation client) and Google Identity Services | Google's own libraries |
 | HTTPS | `ureq` with `rustls` and the Mozilla root store on Android and desktop; the browser's `fetch` on the web | Standard TLS, no custom certificate handling |
-| Randomness | The OS generator (`getrandom`, `OsRng`; `crypto.getRandomValues` in the browser) | Standard |
+| Randomness | The OS generator (the `getrandom` crate; `crypto.getRandomValues` in the browser) | Standard |
 | Photo privacy | Photos are decoded and re-encoded with the [`image`](https://crates.io/crates/image) crate (Android: platform decoders), with size limits on the decoder. Re-encoding drops location and camera details by construction | No metadata-stripping code of our own to get wrong |
 | Web app isolation | A strict Content-Security-Policy (`web/public/_headers`): scripts from the site and Google's sign-in only, connections only to Google Drive, no framing. Google's script loads only once you use sync | Browser-enforced |
 
@@ -38,11 +38,12 @@ The wire formats are unchanged: backups, pairing and join requests stay byte-for
 `cargo audit` reports no vulnerabilities. It does flag some crates as unmaintained:
 
 - **`chrono`** (dates, all apps). A move to [`jiff`](https://crates.io/crates/jiff) is planned. Date handling isn't security-facing, so it isn't part of 0.6.1.
+- **`basic-toml`**: pulled in by UniFFI (Android bindings).
 - **`instant`, `paste`, `rustls-pemfile`, `rustybuzz`, `ttf-parser`, `zbus_names`, `zvariant`**: pulled in by the GPUI desktop toolkit and the notification library. They go away when those projects update.
 
 ## Checking it yourself
 
 ```sh
 cargo install cargo-audit --locked
-for c in core engine desktop web; do (cd $c && cargo audit); done
+for c in core engine ffi desktop web; do (cd $c && cargo audit); done
 ```

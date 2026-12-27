@@ -21,16 +21,44 @@ pub fn account_label(user: &str, url: &str) -> String {
 }
 
 /// Checks the address and makes it end in "/". Only https (or http to this machine or the local network).
+///
+/// The password goes with every request, so the server checked here must be the one the HTTP
+/// client connects to: a "user@" part or a backslash (which URL parsers read as "/") could make
+/// the two differ, and a name such as "10.example.com" isn't a local address.
 pub fn normalise_url(url: &str) -> anyhow::Result<String> {
     let url = url.trim();
     let lower = url.to_ascii_lowercase();
-    let host = lower.split("://").nth(1).unwrap_or("").split(['/', ':']).next().unwrap_or("");
-    let local = host == "localhost" || host.starts_with("127.") || host.starts_with("192.168.") || host.starts_with("10.") || host.ends_with(".local");
-    if !(lower.starts_with("https://") || (lower.starts_with("http://") && local)) {
+    let (secure, rest) = match (lower.strip_prefix("https://"), lower.strip_prefix("http://")) {
+        (Some(rest), _) => (true, rest),
+        (None, Some(rest)) => (false, rest),
+        _ => anyhow::bail!("The address needs to start with https:// (http:// is only allowed on your own network)"),
+    };
+    if url.contains(|c: char| c == '\\' || c.is_whitespace() || c.is_control()) {
+        anyhow::bail!("That address has a space or a backslash in it");
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.contains('@') {
+        anyhow::bail!("Leave the user name and password out of the address: they have their own boxes");
+    }
+    let host = match authority.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or(""),
+        None => authority.split(':').next().unwrap_or(""),
+    };
+    if host.is_empty() { anyhow::bail!("That address has no server name"); }
+    if !secure && !is_local(host) {
         anyhow::bail!("The address needs to start with https:// (http:// is only allowed on your own network)");
     }
-    if host.is_empty() { anyhow::bail!("That address has no server name"); }
     Ok(if url.ends_with('/') { url.to_string() } else { format!("{url}/") })
+}
+
+/// This machine, or an address on the local network.
+fn is_local(host: &str) -> bool {
+    if let Ok(ip) = host.parse::<std::net::Ipv4Addr>() {
+        let [a, b, ..] = ip.octets();
+        return a == 127 || a == 10 || (a, b) == (192, 168);
+    }
+    let plain = host.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'));
+    host == "::1" || host == "localhost" || (plain && host.ends_with(".local"))
 }
 
 pub fn percent_encode(name: &str) -> String {
@@ -46,7 +74,9 @@ pub fn percent_decode(s: &str) -> String {
     let mut i = 0;
     while i < b.len() {
         if b[i] == b'%' && i + 2 < b.len() {
-            if let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16) { out.push(v); i += 3; continue; }
+            // Read as bytes: slicing the str would panic on "%" followed by a non-ASCII letter.
+            let hex = |c: u8| (c as char).to_digit(16);
+            if let (Some(high), Some(low)) = (hex(b[i + 1]), hex(b[i + 2])) { out.push((high * 16 + low) as u8); i += 3; continue; }
         }
         out.push(b[i]);
         i += 1;
@@ -140,8 +170,17 @@ mod tests {
         assert!(normalise_url("http://cloud.example.com/dav").is_err());
         assert!(normalise_url("http://192.168.1.5:8080/dav").is_ok());
         assert!(normalise_url("cloud.example.com").is_err());
+        for local in ["http://localhost:8800/Memi", "http://127.0.0.1/", "http://10.0.0.2/dav", "http://nas.local/dav", "http://[::1]:8080/dav"] {
+            assert!(normalise_url(local).is_ok(), "{local}");
+        }
+        // None of these is really on the local network, so the password mustn't go there unencrypted.
+        for remote in ["http://10.example.com/", "http://192.168.example.com/", "http://127.example.com/",
+            "http://localhost:x@example.com/", "http://example.com\\@localhost/", "http://10.0.0.1@example.com/"] {
+            assert!(normalise_url(remote).is_err(), "{remote}");
+        }
         assert_eq!(account_label("alex", "https://cloud.example.com/remote.php/dav/files/alex/Memi/"), "alex on cloud.example.com");
         assert_eq!(percent_encode("memi-join-a_b.bin"), "memi-join-a_b.bin");
         assert_eq!(percent_decode("a%20b%2D"), "a b-");
+        assert_eq!(percent_decode("%aé %+5"), "%aé %+5");
     }
 }

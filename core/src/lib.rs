@@ -13,3 +13,9 @@ pub mod merge;
 pub mod model;
 pub mod palette;
 pub mod pairing;
+
+/// Fills `buf` from the operating system's random generator (the browser's on the web).
+/// Panics if there is none: keys and nonces must never be made without it.
+pub(crate) fn random(buf: &mut [u8]) {
+    getrandom::fill(buf).expect("the system's random generator failed");
+}
